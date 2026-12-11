@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Immensus Gate Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE    GM tool at the table: dense, fast, readable at a glance
+   IDEA     a basalt stat card with magma veins; the empowerment meter is the ritual
+   PICTURE  the sticky ritual bar: empowerment gauge, ritual state, anchors
+   COLOUR   basalt ground, bone ink, magma orange accent, stone grey
+   TYPE     Cinzel for names, Inter for everything else
+   LAYOUT   phone: sticky ritual bar, tabs, one card, sticky roll bar at the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#f3eee7,#15120f);--card:light-dark(#fffaf3,#211c17);--ink:light-dark(#1d1712,#efe6da);--mute:light-dark(#6f655b,#a79b8d);--line:light-dark(#ddd2c4,#3a322a);--mag:#e8590c;--mag2:light-dark(#b8430a,#ff8a3d);--stone:light-dark(#e7ded2,#2c261f);--ok:light-dark(#2f7d4f,#5cc28a);--bad:light-dark(#b3261e,#ff6b5f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;background:var(--stone);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer}
+button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mag2);outline-offset:2px}
+button.pri{background:var(--mag);border-color:var(--mag);color:#fff;font-weight:700}
+button.roll{background:transparent;border-color:var(--mag2);color:var(--mag2);font-weight:700;padding:4px 10px;min-height:36px;white-space:nowrap}
+input{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 10px;width:5.5em}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left,0px)) 8px;padding-top:max(10px,env(safe-area-inset-top,0px))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.rnd{font-weight:700;font-size:17px;white-space:nowrap}
+.top .row{gap:6px}
+.top button{padding:4px 10px;min-height:38px}
+.top .row:first-child{flex-wrap:nowrap}
+.gauge{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:8px}
+.gauge i{height:14px;border-radius:4px;background:var(--stone);border:1px solid var(--line)}
+.gauge i.on{background:linear-gradient(90deg,#c2410c,#ff8a3d);border-color:#c2410c}
+.gauge i.asc{background:linear-gradient(90deg,#7f1d1d,#ff3b1f)}
+.chip{font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--stone);white-space:nowrap}
+.chip.hot{background:var(--mag);color:#fff}.chip.ok{background:var(--ok);color:#fff}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 0}
+.tabs button{flex:none;border-radius:99px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:12px 16px;max-width:820px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card>h2{font-size:26px}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px;margin:8px 0}
+.stats b{font-size:20px}
+.hp{margin:10px 0}
+.hpbar{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:6px 0 4px;padding:0;border:1px solid var(--line);border-radius:14px;background:linear-gradient(90deg,#9a3412,var(--mag)) 0/var(--p) 100% no-repeat,var(--stone);touch-action:pan-y}
+.hpbar::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--mag);box-shadow:0 1px 4px #0006}
+.hpbar::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--mag)}
+.hpn{font-size:15px}.hpn b{font-size:30px;font-weight:700}
+.tmp{color:var(--ok);font-weight:700}
+.tg{flex:1;background:var(--stone);color:var(--mute);border:2px dashed var(--line)}.tg.on{background:var(--ok);color:#fff;border:2px solid var(--ok);font-weight:700;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 30%,transparent)}
+.bar{height:10px;border-radius:5px;background:var(--stone);overflow:hidden;margin:6px 0 8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#9a3412,var(--mag))}
+.abil{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0}
+.abil div{display:flex;flex-direction:column;align-items:center;padding:4px 2px;min-height:54px;font-size:13px;line-height:1.2;background:var(--stone);border:1px solid var(--line);border-radius:10px}
+.abil div b{font-size:15px}.abil div.pf{border-color:var(--mag2)}
+h3{font-size:17px;margin:16px 0 6px;padding-top:10px;border-top:1px solid var(--line)}
+.f{margin:8px 0}
+.f p{margin:2px 0}
+.n{font-weight:700}
+.off{opacity:.45}
+.mute{color:var(--mute);font-size:14px}
+.pips{display:inline-flex;flex-wrap:wrap;gap:5px;vertical-align:middle}
+.pips button{min-height:30px;width:30px;padding:0;border-radius:50%}
+.pips button.on{background:var(--mag);border-color:var(--mag)}
+.slot{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:6px 10px;align-items:start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.slot .lv{font-weight:700;padding-top:4px}
+.eff{width:100%;border-collapse:collapse;font-size:14px}
+.eff td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.eff tr.cur td{background:color-mix(in srgb,var(--mag) 18%,transparent)}
+.eff td:first-child{font-weight:700;width:2em}
+.anc{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px}
+.anc .card{margin:0}
+.dead{text-decoration:line-through;color:var(--mute)}
+.alert{background:var(--mag);color:#fff;border-radius:12px;padding:12px;margin:8px 0;font-weight:600}
+.alert button{background:#fff;color:#9a3412;border:0;margin-top:8px}
+.menu{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:8px;min-width:14em;box-shadow:0 8px 24px rgb(0 0 0 / .25)}
+.menu .danger{color:var(--bad);border-color:var(--bad)}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:2px solid var(--mag);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}
+.last{font-size:15px;min-height:2.6em}
+.last b{color:var(--mag2)}
+.last .big{font-size:22px;font-weight:700}
+.det{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+@media(min-width:700px){.abil div{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.gauge i.on{transition:background .4s}}
+</style>
+</head>
+<body>
+<div class="top" id="top"></div>
+<div class="tabs" id="tabs"></div>
+<main id="main"><p class="mute">Loading…</p></main>
+<div class="foot"><div class="row"><div class="last sp" id="last">Tap an orange button to roll damage.</div></div>
+</div>
+<script>
+{
+const KEY='tec-finale-v1';
+const MAX={t:200,b:135,h:110,a0:60,a1:60,a2:60};
+const SL={t:{1:4,2:3,3:3,4:3,5:3,6:1,7:1,8:1,9:1},b:{1:4,2:3,3:3,4:2,5:1,6:1,7:1},h:{2:3,3:3,4:3,5:2,6:1,7:1}};
+const fresh=()=>({emp:1,ritual:true,adv:0,tab:'t',t:{hp:200,tmp:0,lr:3,la:0,su:{},quake:true,stun:false},b:{hp:135,tmp:0,su:{},song:true,haste:true},h:{hp:110,tmp:0,su:{},cw:3},a:[{hp:60,d:0},{hp:60,d:0},{hp:60,d:0}],log:[]});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+let H=[],MENU=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const push=()=>{H.push(JSON.stringify(S));if(H.length>40)H.shift()};
+const rnd=n=>1+Math.floor(Math.random()*n);
+const sg=n=>n>=0?'+'+n:''+n;
+const md=s=>Math.floor((s-10)/2);
+const who=w=>w[0]==='a'?S.a[+w[1]]:S[w];
+const aDead=x=>x.hp<=0||x.d>=2;
+const dead=()=>S.a.filter(aDead).length;
+const D=()=>{const e=S.emp;return{ac:e>=2?21:19,dc:e>=4?22:20,atk:e>=4?14:12,rays:3,la:e>=4?4:3,large:e>=3,splash:e>=3,asc:e>=5}};
+const ritReg=()=>D().asc?30:S.ritual?10*(3-dead()):0;
+const regen=()=>ritReg()+(S.emp>=3?20:0);
+
+function ev(expr,crit){let tot=0;const parts=[];expr.replace(/\s/g,'').replace(/([+-]?)(?:(\d*)d(\d+)|(\d+))/g,(m,s,c,f,k)=>{const g=s==='-'?-1:1;if(f){const n=(+c||1)*(crit?2:1),r=[];for(let i=0;i<n;i++)r.push(rnd(+f));const v=r.reduce((a,b)=>a+b,0);tot+=g*v;parts.push(s+n+'d'+f+'['+r.join(',')+']')}else{tot+=g*+k;parts.push(s+k)}return''});return{tot,txt:parts.join(' ')}}
+function dmg(spec,crit){const ps=spec.split('|').map(p=>{const w=p.trim().split(' ');const r=ev(w[0],crit);return{tot:r.tot,txt:r.txt,ty:w.slice(1).join(' ')}});return{tot:ps.reduce((a,p)=>a+p.tot,0),txt:ps.map(p=>p.tot+' '+p.ty).join(' + '),det:ps.map(p=>p.txt).join(' | ')}}
+function d20(){const a=rnd(20),b=rnd(20),m=S.adv;const v=m===1?Math.max(a,b):m===2?Math.min(a,b):a;S.adv=0;return{v,t:m?(m===1?'adv ':'dis ')+a+'/'+b:''+a}}
+function log(l,main,det){S.log.unshift({l,main,det:det||''});S.log=S.log.slice(0,1)}
+
+const R=(l,expr,isD20)=>`<button class="roll" data-act="roll" data-l="${l}" data-r="${expr}"${isD20?' data-d="1"':''}>${expr}</button>`;
+const A=(l,hit,spec)=>`<span class="n">${sg(hit)} to hit</span> <button class="roll" data-act="dmg" data-hit="1" data-l="${l}" data-s="${spec}">${spec.split("|").map(p=>p.trim().split(" ")[0]).join(" + ")}</button> <button class="roll" data-act="dmg" data-hit="1" data-c="1" data-l="${l} (crit)" data-s="${spec}">Crit</button>`;
+const G=(l,spec)=>`<button class="roll" data-act="dmg" data-l="${l}" data-s="${spec}">${spec.split('|').map(p=>p.trim().split(' ')[0]).join(' + ')}</button>`;
+function pips(n,avail,act,extra){let h='<span class="pips">';for(let i=0;i<n;i++)h+=`<button aria-label="${act} ${i+1}" class="${i<avail?'on':''}" data-act="${act}" data-i="${i}" ${extra||''}></button>`;return h+'</span>'}
+function hpW(w){const c=who(w),m=MAX[w],p=Math.max(0,Math.min(100,c.hp/m*100));return `<div class="hp"><div class="hpn"><b id="hpv-${w}">${c.hp}</b> / ${m} HP</div><input class="hpbar" type="range" min="0" max="${m}" step="1" value="${c.hp}" data-w="${w}" aria-label="HP" style="--p:${p}%"></div>`}
+function abil(n,sc,prof,pb){const k=['STR','DEX','CON','INT','WIS','CHA'];return '<div class="abil">'+k.map((x,i)=>{const s=md(sc[i])+(prof.includes(x)?pb:0);return `<div class="${prof.includes(x)?'pf':''}"><span>${x} ${sc[i]}</span><b>${sg(s)}</b></div>`}).join('')+'</div>'}
+function slots(w,list){return Object.keys(SL[w]).map(l=>{const n=SL[w][l],u=S[w].su[l]||0;return `<div class="slot"><div class="lv">${l}${l==1?'st':l==2?'nd':l==3?'rd':'th'}</div><div>${pips(n,n-u,'slot',`data-w="${w}" data-lv="${l}"`)}<div>${list[l]||''}</div></div></div>`}).join('')}
+const F=(n,t,cls)=>`<div class="f ${cls||''}"><p><span class="n">${n}.</span> ${t}</p></div>`;
+
+function top(){const d=D(),dd=dead();let g='';for(let i=1;i<=5;i++)g+=`<i class="${i<=S.emp?(i===5?'on asc':'on'):''}"></i>`;
+return `<div class="row"><span class="rnd">Empowerment E${S.emp}</span><span class="sp"></span><button data-act="e-" aria-label="lower empowerment">−</button><button class="pri" data-act="e+" aria-label="raise empowerment">+ Surge</button><button data-act="menu" aria-label="menu" aria-expanded="${MENU}">⋯</button></div>${MENU?`<div class="menu"><button data-act="undo">Undo last action</button><button class="danger" data-act="reset">Reset fight…</button><button data-act="menu">Close</button></div>`:""}
+<div class="gauge">${g}</div>
+<div class="row" style="margin-top:8px">${d.asc?'<span class="chip hot">ASCENDED</span>':S.ritual?'<span class="chip hot">Ritual intact</span>':'<span class="chip ok">Ritual broken</span>'}<span class="chip">Anchors ${3-dd}/3</span></div>`}
+
+function trent(){const d=D(),t=S.t,dc=d.dc;
+const spells={0:'',1:`<i>command</i> (WIS ${dc}; upcast +1 target per level) · <i>shield</i> (+5 AC)`,2:'<i>mirror image</i> (3 duplicates, no concentration)',3:`<i>counterspell</i> · <i>dispel magic</i>`,4:`<i>banishment</i> (CHA ${dc}) · <i>Otiluke's resilient sphere</i> (DEX ${dc}) · <i>phantasmal killer</i> (WIS ${dc}) ${G('Phantasmal killer','4d10 psychic')}`,5:`<i>dominate person</i> (WIS ${dc}) · <i>wall of stone</i>`,6:`<i>disintegrate</i> (DEX ${dc}) ${G('Disintegrate','10d6+40 force')} · <i>eyebite</i> (WIS ${dc}, new target each turn)`,7:'<i>power word pain</i> (≤100 HP, no save)',8:`<i>feeblemind</i> (INT ${dc}) ${G('Feeblemind','4d6 psychic')}`,9:`<i>meteor swarm</i> (DEX ${dc}) ${G('Meteor swarm','20d6 fire|20d6 bludgeoning')}`};
+return `<div class="card"><h2>Trent Ikithon</h2><div class="sub">Heir of the Titans · ${d.large?'Large':'Medium'} humanoid · CR 20</div>
+${d.asc?'<div class="alert">ASCENSION: resistance to all damage. Anchors no longer matter.</div>':''}
+<div class="stats"><span>AC <b>${d.ac}</b></span><span>Speed <b>30</b>${d.large?' · fly <b>40</b>':''}</span><span>Spell DC <b>${dc}</b></span><span>Spell atk <b>${sg(d.atk)}</b></span></div>
+${hpW('t')}
+
+<div class="row"><span>Legendary Res.</span>${pips(3,t.lr,'lr')}<span class="sp"></span><span>Legendary Act.</span>${pips(d.la,d.la-t.la,'la')}</div>
+<div class="row" style="margin-top:8px"><button class="pri" data-act="tturn">Trent's turn starts${regen()?' (+'+regen()+' HP)':''}</button></div>
+${abil('Trent',[10,14,18,22,16,18],['CON','INT','WIS'],6)}
+<div class="mute">Advantage on saves vs. spells (Magic Resistance). Immune: fire. Resist: nonmagical B/P/S${d.asc?', <b>all damage</b>':''}. Cond. immune: charmed, petrified. Tremorsense 30 ft, passive Perception 13. Arcana +18 · Deception +10 · Insight +9 · Persuasion +10.</div>
+<h3>Empowerment E${S.emp}</h3>
+${F('Fire of Rau\'shan','Melee hit on him or start of turn within 5 ft: '+G('Fire aura','2d8 fire'))}
+${F('Weight of Ka\'Mort','AC 21, can\'t be moved or knocked prone.',S.emp<2?'off':'')}
+${F('Titan Form','Large, fly 40 ft (hover). Ray splash 2d8 fire within 5 ft of target hit. Regains 20 HP at start of turn (keeps going after the ritual breaks).',S.emp<3?'off':'')}
+${F('Ritual Regeneration',`Start of turn: +10 HP per intact anchor (up to 30) while the ritual is intact; 30 after Ascension. Now: <b>+${ritReg()} HP</b>${S.emp>=3?` (+20 Titan Form = <b>${regen()}</b>)`:''}.`,regen()?'':'off')}
+<h3>Actions</h3>
+${F('Multiattack',`${d.rays} Magma Rays. May replace one with a spell of 3rd level or lower.`)}
+${F('Magma Ray',`Ranged spell, 120 ft. ${A('Magma Ray',d.atk,'4d8 fire|2d10 bludgeoning')}${d.splash?' Splash '+G('Ray splash','2d8 fire'):''}`)}
+${F('Quake of the Empress',`30 ft, DEX ${dc}, prone on fail, half on save. ${G('Quake of the Empress','8d10 bludgeoning')} ${t.quake?'<span class="chip ok">ready</span> <button data-act="use" data-k="quake">Used</button>':'<span class="chip">recharging (5–6)</span> <button data-act="ready" data-k="quake">Recharged</button>'}`)}
+<h3>Reaction</h3>
+${F('Stoneskin',`When hit: reduce damage by ${R('Stoneskin','3d10')}. Uses his reaction (no shield/counterspell).`)}
+<h3>Legendary actions (${d.la}/round)</h3>
+${F('Cantrip',`<i>mind sliver</i> INT ${dc}, −1d4 next save ${G('Mind sliver','4d6 psychic')}`)}
+${F('Flame Step','Teleport 30 ft to a space he can see.')}
+${F('Earth Spike (2)',`60 ft, DEX ${dc}, prone on fail. ${G('Earth Spike','4d10 piercing')}`)}
+<h3>Spells · 18th level</h3><div class="mute">Cantrips: <i>mind sliver</i>, <i>mage hand</i>, <i>message</i>. Concentration: only one of dominate, eyebite, phantasmal killer, sphere, banishment.</div>
+${slots('t',spells)}</div>`}
+
+function blade(){const b=S.b,s=b.song,ac=s?21:17;
+return `<div class="card"><h2>The Blade</h2><div class="sub">Assembly Bladesinger · Medium humanoid · CR 11</div>
+<div class="stats"><span>AC <b>${ac}</b></span><span>Speed <b>${s?40:30}</b></span><span>Spell DC <b>16</b></span><span>Spell atk <b>+8</b></span></div>
+${hpW('b')}
+
+<div class="row"><button class="tg ${s?'on':''}" data-act="tog" data-k="song" aria-pressed="${!!s}">${s?'● Bladesong ON':'○ Bladesong off'}</button><button class="tg ${b.haste?'on':''}" data-act="tog" data-k="haste" aria-pressed="${!!b.haste}">${b.haste?'● Haste ON':'○ Haste off'}</button></div>
+${b.haste?'':'<div class="mute">If haste just dropped: lethargic, no move or action until after his next turn.</div>'}
+${abil('Blade',[10,18,16,18,12,12],['DEX','CON','INT'],4)}
+<div class="mute">Acrobatics +12 · Athletics +4 · Perception +5. ${s?'Bladesong: +4 to concentration saves.':''}</div>
+<h3>Actions</h3>
+${F('Multiattack',`2 Assembly Blade${b.haste?' (+1 via haste)':''}. May replace one with booming / green-flame blade.`)}
+${F('Assembly Blade',A('Assembly Blade',8,s?'1d8+8 slashing|2d8 force':'1d8+4 slashing|2d8 force'))}
+${F('Booming blade',`Hit +2d8 thunder ${G('Booming blade','2d8 thunder')}; if target moves ${G('Booming blade (moved)','3d8 thunder')}`)}
+${F('Green-flame blade',`Hit +2d8 fire, other creature within 5 ft ${G('Green-flame splash','2d8+4 fire')}`)}
+${F('Steel wind strike','Up to 5 targets, melee spell '+A('Steel wind strike',8,'6d10 force'))}
+<h3>Bonus action</h3>${F('Bladestep','<i>misty step</i>, or teleport 15 ft next to a creature at an anchor (recharge 5–6).')}
+<h3>Reactions</h3>
+${F('Song of Defense','Spend a slot: reduce damage by 5 × slot level.')}
+${F('Keeper of the Anchors','Creature within 30 ft attacks/disrupts an anchor: move half speed (no OA), one Assembly Blade.')}
+${F('Shield','+5 AC until his next turn.')}
+<h3>Spells · 13th level</h3>${slots('b',{1:'<i>shield</i>, <i>absorb elements</i>',2:'<i>misty step</i>, <i>mirror image</i>',3:'<i>haste</i>, <i>counterspell</i>',4:'<i>dimension door</i>',5:'<i>steel wind strike</i>',6:'Song of Defense only',7:'Song of Defense only'})}</div>`}
+
+function handler(){const h=S.h;
+return `<div class="card"><h2>The Handler</h2><div class="sub">Assembly Enchanter · Medium humanoid · CR 11</div>
+<div class="stats"><span>AC <b>18</b> (mage armor)</span><span>Speed <b>30</b></span><span>Spell DC <b>17</b></span><span>Spell atk <b>+9</b></span></div>
+${hpW('h')}
+
+<div class="row"><span>Command Word</span>${pips(3,h.cw,'cw')}</div>
+${abil('Handler',[9,16,14,20,14,14],['INT','WIS'],4)}
+<div class="mute">Immune: charmed. Deception +6, Insight +6.</div>
+<h3>Traits</h3>
+${F('Split Enchantment','Single-target enchantment spells can target a second creature.')}
+${F('Heavy Mind','Chosen creatures starting their turn within 20 ft: speed halved.')}
+<h3>Actions</h3>
+${F('Psychic Lash',A('Psychic Lash',9,'3d8 psychic')+' and disadvantage on its next ability check.')}
+${F('Mind sliver',`INT 17, −1d4 next save ${G('Mind sliver','3d6 psychic')}`)}
+${F('Ray of frost',A('Ray of frost',9,'3d8 cold')+' speed −10 ft.')}
+<h3>Bonus action</h3>${F('Command Word (3/day)','60 ft, WIS 17 or incapacitated until end of its next turn; ends on damage.')}
+<h3>Reactions</h3>
+${F('Instinctive Charm','Attacked within 30 ft: WIS 17 or attacker targets nearest other creature (not her or Trent).')}
+${F('Counterspell','Priority: healing on a downed PC, then control on Trent.')}
+<h3>Spells · 13th level</h3>${slots('h',{1:'',2:'<i>hold person</i>, <i>web</i>',3:'<i>counterspell</i>, <i>slow</i>, <i>hypnotic pattern</i>',4:'<i>banishment</i>, <i>confusion</i>, <i>Evard\'s black tentacles</i> '+G('Black tentacles','3d6 bludgeoning'),5:'<i>hold monster</i>',6:'<i>Otto\'s irresistible dance</i>',7:'<i>forcecage</i>'})}</div>`}
+
+function arena(){const d=D(),dd=dead();const lair=[['Magma Eruption',`1 point, 20 ft radius, DEX 18, half on save. ${G('Magma Eruption','4d10 fire')}`],['Grasp of the Empress','Up to 2 creatures, STR 18 or restrained (escape: action, DC 18).']];
+const rows=[['1','Fire aura 2d8'],['2','AC 21, unmovable'],['3','Large, fly 40, ray splash 2d8, +20 HP regen'],['4','DC 22, +14, 4 legendary actions'],['5','Ascension: full HP & LR, resist all damage']];
+return `<div class="card"><h2>The Ritual</h2><div class="sub">Raise Empowerment (+ Surge, top bar) at the end of every 2nd round while an anchor stands. Effects are cumulative. Ritual Regeneration: +10 HP per intact anchor at the start of Trent's turn.</div>
+<div class="scroll"><table class="eff">${rows.map(r=>`<tr class="${+r[0]===S.emp?'cur':''}"><td>E${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div>
+${d.asc?'<p class="mute">Ascended: destroying anchors no longer does anything.</p>':''}
+${S.ritual?F('Breaking the ritual','When the last anchor is destroyed, the ritual breaks: growth and Ritual Regeneration stop, Trent keeps his Empowerment, lair actions end.'):'<p class="mute">Ritual broken. Trent keeps his Empowerment, lair actions ended.</p>'}</div>
+<div class="card"><h2>Disrupting an anchor</h2><div class="sub">Action, DC 18 Arcana or Performance. 2 successes or 0 HP destroys it. 1st destroyed anchor removes Magma Eruption, 2nd removes Grasp of the Empress.</div>
+${F('Arcana','redirect the flow of energy')}${F('Performance','break the resonance with a counter-harmony')}</div>
+<div class="anc">${S.a.map((x,i)=>`<div class="card"><h3 style="border:0;margin:0;padding:0" class="${aDead(x)?'dead':''}">Anchor ${i+1}</h3><div class="mute">AC 17 · resist fire · immune poison, psychic</div>${hpW('a'+i)}<div class="row"><span>Disruptions (DC 18)</span>${pips(2,x.d,'dis',`data-a="${i}"`)}</div></div>`).join('')}</div>
+<div class="card" style="margin-top:14px"><h2>Lair actions</h2><div class="sub">Initiative 20. Alternate while both are available.</div>
+${S.ritual?lair.map((l,i)=>F(l[0],l[1],i<dd?'off dead':'')).join(''):'<p class="mute">None: the ritual is broken.</p>'}</div>`}
+
+const TABS=[['t','Trent'],['b','Blade'],['h','Handler'],['r','Ritual & Arena']];
+function render(){document.getElementById('top').innerHTML=top();document.getElementById('tabs').innerHTML=TABS.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="tab" data-k="${x[0]}">${x[1]}</button>`).join('');
+document.getElementById('main').innerHTML=S.tab==='t'?trent():S.tab==='b'?blade():S.tab==='h'?handler():arena();
+const l=S.log[0];document.getElementById('last').innerHTML=l?`<b>${l.l}</b> <span class="big">${l.main}</span><div class="det">${l.det}</div>`:'Tap an orange button to roll damage.';
+
+save()}
+
+function setEmp(n){const o=S.emp;S.emp=Math.max(1,Math.min(5,n));if(S.emp===5&&o<5){S.t.hp=MAX.t;S.t.lr=3;log('Ascension','Trent ascends: full HP, 3 LR, resists all damage')}else if(S.emp>o)log('Empowerment','Rises to E'+S.emp)}
+function hurt(c,n){const a=Math.min(c.tmp||0,n);if(c.tmp)c.tmp-=a;c.hp=Math.max(0,c.hp-(n-a))}
+
+const ritChk=()=>{if(S.ritual&&!D().asc&&dead()===3){S.ritual=false;log('Ritual broken','Growth and Ritual Regeneration stop')}if(!S.ritual&&dead()<3)S.ritual=true};
+document.addEventListener('input',e=>{const r=e.target;if(!r.classList.contains('hpbar'))return;document.getElementById('hpv-'+r.dataset.w).textContent=r.value;r.style.setProperty('--p',r.value/r.max*100+'%')});
+document.addEventListener('change',e=>{const r=e.target;if(!r.classList.contains('hpbar'))return;const c=who(r.dataset.w),v=+r.value;if(v===c.hp)return;push();c.hp=v;c.tmp=0;ritChk();render()});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,k=el.dataset.k;
+if(a==='tab'){S.tab=k;render();window.scrollTo(0,0);return}
+if(a==='roll'){let r;if(el.dataset.d){const x=d20();const m=ev(el.dataset.r.replace(/^1d20/,''));log(el.dataset.l,''+(x.v+m.tot),'d20 '+x.t+' '+m.txt)}else{r=ev(el.dataset.r);log(el.dataset.l,''+r.tot,r.txt)}render();return}
+if(a==='atk'){const x=d20(),h=+el.dataset.h,crit=x.v===20;const g=dmg(el.dataset.s,crit);log(el.dataset.l,`${x.v+h} to hit${crit?' CRIT':''}${x.v===1?' (nat 1)':''} · ${g.tot} dmg`,`d20 ${x.t}${sg(h)} · ${g.txt} · ${g.det}`);render();return}
+if(a==='dmg'){const c=!!el.dataset.c,g=dmg(el.dataset.s,c);log(el.dataset.l,el.dataset.hit?`${g.tot} dmg`:`${g.tot} dmg · half ${Math.floor(g.tot/2)}`,`${g.txt} · ${g.det}`);render();return}
+if(a==='menu'){MENU=!MENU;render();return}
+if(a==='reset'){MENU=false;if(window.confirm('Reset the whole fight?')){push();const l=S.log;S=fresh();S.log=l;log('Reset','New fight')}render();return}
+if(a==='undo'){MENU=false;if(H.length){S=JSON.parse(H.pop())}render();return}
+push();
+if(a==='noop'){}
+else if(a==='e+')setEmp(S.emp+1);
+else if(a==='e-')setEmp(S.emp-1);
+else if(a==='slot'){const c=S[el.dataset.w],l=el.dataset.lv,n=SL[el.dataset.w][l],u=c.su[l]||0,i=+el.dataset.i;c.su[l]=i<n-u?u+1:u-1}
+else if(a==='lr'){const i=+el.dataset.i;S.t.lr=i<S.t.lr?S.t.lr-1:S.t.lr+1}
+else if(a==='la'){const m=D().la,i=+el.dataset.i,av=m-S.t.la;S.t.la=i<av?S.t.la+1:S.t.la-1}
+else if(a==='cw'){const i=+el.dataset.i;S.h.cw=i<S.h.cw?S.h.cw-1:S.h.cw+1}
+else if(a==='dis'){const x=S.a[+el.dataset.a],i=+el.dataset.i;x.d=i<x.d?x.d-1:x.d+1}
+else if(a==='tturn'){S.t.la=0;S.t.stun=false;const g=regen();if(g&&S.t.hp>0){S.t.hp=Math.min(MAX.t,S.t.hp+g);log('Ritual Regeneration','Trent +'+g+' HP')}}
+else if(a==='use')S.t[k]=false;
+else if(a==='ready')S.t[k]=true;
+else if(a==='tog')S.b[k]=!S.b[k];
+ritChk();
+render()});
+render();
+}
+</script>
+</body>
+</html>
